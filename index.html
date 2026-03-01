@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+    <title>算数ミッション：POLYGON GATE</title>
+    <style>
+        :root { 
+            --main: #4caf50; 
+            --gold: #ffd700; 
+            --bg: #0a150a; 
+            --btn-bg: #1b2e1b;
+            --rainbow: linear-gradient(45deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00bfff, #9400d3);
+        }
+        body { font-family: 'Hiragino Kaku Gothic ProN', sans-serif; background: var(--bg); color: white; text-align: center; margin: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
+        
+        .container { background: rgba(15, 25, 15, 0.95); max-width: 600px; margin: 10px auto; padding: 20px; border-radius: 20px; border: 2px solid #2e7d32; height: 95vh; display: flex; flex-direction: column; position: relative; z-index: 10; box-sizing: border-box; }
+        
+        /* ブロッコリーくん */
+        .broccoli { width: 80px; height: 80px; margin: 0 auto 10px; position: relative; animation: bounce 2s infinite; flex-shrink: 0; }
+        .broccoli-head { background: #2e7d32; width: 50px; height: 50px; border-radius: 50%; position: absolute; top: 0; left: 15px; box-shadow: -15px 8px 0 #4caf50, 15px 8px 0 #1b5e20, 0 12px 0 #388e3c; }
+        .broccoli-stem { background: #81c784; width: 25px; height: 35px; position: absolute; bottom: 5px; left: 28px; border-radius: 5px; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        /* ゲーム画面 */
+        #game-screen { display: none; height: 100%; flex-direction: column; }
+        #diagram-area { background: #fff; width: 100%; max-width: 240px; height: 180px; margin: 0 auto 15px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--main); flex-shrink: 0; }
+        svg { width: 100%; height: 100%; }
+
+        .q-header { display: flex; justify-content: space-between; color: var(--main); font-weight: bold; margin-bottom: 10px; font-size: 0.9rem; }
+        .q-text { font-size: 1.1rem; font-weight: bold; background: #111; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 5px solid var(--main); text-align: left; line-height: 1.5; }
+        
+        .btn { padding: 15px; width: 100%; background: var(--btn-bg); color: white; border: 1px solid #2e7d32; border-radius: 12px; font-size: 1.1rem; cursor: pointer; font-weight: bold; margin-bottom: 8px; outline: none; transition: 0.1s; -webkit-tap-highlight-color: transparent; }
+        .btn:active { background: var(--main) !important; color: black; }
+        .correct-flash { background: var(--main) !important; color: black !important; }
+        .wrong-flash { background: #ff3d00 !important; color: white !important; }
+
+        /* オーバーレイ演出 */
+        #reach-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 1000; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .reach-text { font-size: 2.2rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 20px var(--gold); text-align: center; margin-bottom: 40px; }
+
+        /* クリア画面 */
+        #fever-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+        #star-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .fever-content { position: relative; z-index: 10; text-align: center; width: 90%; }
+        .v-mark { font-size: clamp(6rem, 30vw, 12rem); font-weight: 900; background: var(--rainbow); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px rgba(255,255,255,0.8)); line-height: 1; margin: 0; }
+        .clear-msg { font-size: clamp(1.4rem, 6vw, 2.2rem); font-weight: bold; color: white; margin: 15px 0 30px; text-shadow: 0 0 10px var(--main); }
+    </style>
+</head>
+<body>
+
+<div id="reach-overlay">
+    <div style="color: var(--main); font-size: 1.2rem; margin-bottom: 10px;">FINAL MISSION</div>
+    <div class="reach-text">正五角形のピザを<br>正確に切り分けろ！</div>
+    <button class="btn" style="width: 280px; border-color: var(--gold); color: var(--gold);" onclick="startLastQuestion()">ミッション開始</button>
+</div>
+
+<div class="container" id="main-area">
+    <div id="start-screen">
+        <div style="margin-top: 40px;">
+            <div class="broccoli"><div class="broccoli-head"></div><div class="broccoli-stem"></div></div>
+            <h1 style="color:var(--main); font-size:2rem; letter-spacing: 2px; margin: 10px 0;">POLYGON GATE</h1>
+            <p style="color: #aaa; font-size: 0.9rem; line-height: 1.6;">円から正多角形をつくる<br>ピザの角度ミッション！</p>
+        </div>
+        <div style="margin-top: auto; padding-bottom: 40px;">
+            <button class="btn" style="background:var(--main); color: black;" onclick="initGame()">ミッション開始</button>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div class="q-header"><span id="stage-text">解析中...</span><span>のこり: <span id="q-remain">0</span>問</span></div>
+        <div id="diagram-area"></div>
+        <div id="q-text" class="q-text"></div>
+        <div id="choices" style="flex-grow: 1;"></div>
+        <div id="explanation" style="display:none; background:#1a1a1a; padding:15px; border-radius:12px; border:1px solid var(--gold); text-align:left; font-size:0.9rem; margin-top:10px;"></div>
+        <button id="next-btn" class="btn" style="display:none; border-color:var(--main); margin-top:15px;" onclick="location.reload()">タイトルに戻る</button>
+    </div>
+</div>
+
+<div id="fever-screen">
+    <canvas id="star-canvas"></canvas>
+    <div class="fever-content">
+        <p class="v-mark">V</p>
+        <p class="clear-msg">MISSION COMPLETE!</p>
+        <div class="broccoli"><div class="broccoli-head"></div><div class="broccoli-stem"></div></div>
+        <button class="btn" style="width:240px; margin-top:30px; position:relative; z-index:20;" onclick="location.reload()">もう一度あそぶ</button>
+    </div>
+</div>
+
+<script>
+function getDiagram(type) {
+    const base = `<svg viewBox="0 0 100 100">`;
+    const circle = `<circle cx="50" cy="50" r="40" stroke="#eee" stroke-width="1" fill="none" />`;
+    const center = `<circle cx="50" cy="50" r="2" fill="red" />`;
+    const arcS = `fill="none" stroke="red" stroke-width="2.5"`;
+    const getLines = (n) => {
+        let l = "";
+        for(let i=0; i<n; i++) {
+            let d = (360/n)*i-90;
+            let x = 50 + 40 * Math.cos(d * Math.PI / 180);
+            let y = 50 + 40 * Math.sin(d * Math.PI / 180);
+            l += `<line x1="50" y1="50" x2="${x}" y2="${y}" stroke="#ccc" stroke-dasharray="2" />`;
+        }
+        return l;
+    };
+    switch(type) {
+        case 'oct': return base + circle + getLines(8) + `<path d="M50 50 L50 10 A40 40 0 0 1 78.3 21.7 L50 50" fill="rgba(255,0,0,0.1)" stroke="red" /><path d="M50 32 A18 18 0 0 1 62.7 37.3" ${arcS} />` + center + `</svg>`;
+        case 'hex': return base + circle + getLines(6) + `<path d="M50 50 L50 10 L84.6 30 L50 50" fill="rgba(255,0,0,0.1)" stroke="red" /><path d="M50 32 A18 18 0 0 1 65.6 41" ${arcS} />` + center + `</svg>`;
+        case 'tri': return base + circle + getLines(3) + `<path d="M50 50 L50 10 L84.6 70 L50 50" fill="rgba(255,0,0,0.1)" stroke="red" /><path d="M50 32 A18 18 0 0 1 65.6 59" ${arcS} />` + center + `</svg>`;
+        case 'sq': return base + circle + getLines(4) + `<path d="M50 50 L50 10 L90 50 L50 50" fill="rgba(255,0,0,0.1)" stroke="red" /><path d="M50 32 A18 18 0 0 1 68 50" ${arcS} />` + center + `</svg>`;
+        case 'pen': return base + circle + getLines(5) + `<path d="M50 50 L50 10 L88 38 L50 50" fill="rgba(255,0,0,0.1)" stroke="red" /><path d="M50 32 A18 18 0 0 1 67 38.5" ${arcS} />` + center + `</svg>`;
+        case 'def': return base + `<rect x="15" y="20" width="30" height="30" stroke="#4caf50" stroke-width="2" fill="none"/><path d="M60 20 L85 20 L75 50 L50 50 Z" stroke="#ff3d00" stroke-width="2" fill="none"/><text x="10" y="65" font-size="6" fill="#333">正多角形</text><text x="60" y="65" font-size="6" fill="#333">ちがう</text></svg>`;
+        default: return base + circle + center + `</svg>`;
+    }
+}
+
+const pool = [
+    { q: "「正多角形」の条件は2つ。辺の長さがすべて等しいことと何？", c: ["角の大きさが等しい", "中心を通る", "偶数", "色が同じ"], a: "角の大きさが等しい", e: "辺と角、両方が同じである必要があります。", g: 'def' },
+    { q: "円をピザのように8等分して正八角形を作るとき、中心の角は何度？", c: ["30度", "45度", "60度", "90度"], a: "45度", e: "360 ÷ 8 = 45 です。", g: 'oct' },
+    { q: "円をピザのように6等分して正六角形を作るとき、中心の角は何度？", c: ["60度", "45度", "70度", "120度"], a: "60度", e: "360 ÷ 6 = 60 です。", g: 'hex' },
+    { q: "正方形を作るために、円をピザのように4等分しました。中心の角は何度？", c: ["45度", "90度", "180度", "360度"], a: "90度", e: "360 ÷ 4 = 90 です。", g: 'sq' },
+    { q: "円をピザのように3等分して正三角形を作るとき、中心の角は何度？", c: ["60度", "90度", "120度", "180度"], a: "120度", e: "360 ÷ 3 = 120 です。", g: 'tri' },
+    { q: "正多角形の中心から、それぞれの頂点までの長さはどうなっている？", c: ["すべて等しい", "バラバラ", "辺の半分", "直径と同じ"], a: "すべて等しい", e: "すべて同じ円の半径になるからです。", g: 'def' },
+    { q: "正多角形の辺の数が増えると、だんだん何の形に近づく？", c: ["四角形", "星型", "円", "直線"], a: "円", e: "辺の数が無限に増えると円になります。", g: 'def' },
+    { q: "コンパスの針を刺したところを、多角形の何と呼ぶ？", c: ["頂点", "中心", "辺", "直径"], a: "中心", e: "円の中心が、多角形の中心になります。", g: 'def' },
+    { q: "正六角形のピザを1切れとったとき、その形は何三角形？", c: ["正三角形", "直角三角形", "二等辺三角形", "不等辺"], a: "正三角形", e: "中心角が60度なので正三角形になります。", g: 'hex' }
+];
+const hardQ = { q: "【FINAL】正五角形を描くために、円をピザのように5等分しました。中心の角は何度？", c: ["70度", "72度", "75度", "80度"], a: "72度", e: "360 ÷ 5 = 72 です。これを分度器で正確に測りましょう！", g: 'pen' };
+
+let questions = [];
+let currentIdx = 0;
+
+function initGame() {
+    questions = [...pool].sort(() => Math.random() - 0.5).slice(0, 9);
+    questions.push(hardQ);
+    currentIdx = 0;
+    document.getElementById("start-screen").style.display = "none";
+    document.getElementById("game-screen").style.display = "flex";
+    showQuestion();
+}
+
+function showQuestion() {
+    if (currentIdx === 9) {
+        renderQuestion(questions[9]);
+        document.getElementById("reach-overlay").style.display = "flex";
+    } else {
+        renderQuestion(questions[currentIdx]);
+    }
+}
+
+function startLastQuestion() {
+    document.getElementById("reach-overlay").style.display = "none";
+}
+
+function renderQuestion(d) {
+    document.getElementById("diagram-area").innerHTML = getDiagram(d.g);
+    document.getElementById("q-text").innerText = d.q;
+    document.getElementById("q-remain").innerText = (currentIdx === 9) ? "FINAL" : (10 - currentIdx);
+    document.getElementById("explanation").style.display = "none";
+    document.getElementById("next-btn").style.display = "none";
+    const area = document.getElementById("choices");
+    area.innerHTML = "";
+    [...d.c].sort(() => Math.random() - 0.5).forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.innerText = c;
+        btn.onclick = (e) => {
+            if (c === d.a) {
+                e.target.classList.add("correct-flash");
+                setTimeout(() => { currentIdx++; if(currentIdx===10) showClear(); else showQuestion(); }, 400);
+            } else {
+                e.target.classList.add("wrong-flash");
+                document.getElementById("explanation").innerHTML = `<b>MISS...</b><br>${d.e}`;
+                document.getElementById("explanation").style.display = "block";
+                document.getElementById("next-btn").style.display = "block";
+            }
+        };
+        area.appendChild(btn);
+    });
+}
+
+function showClear() {
+    document.getElementById("game-screen").style.display = "none";
+    document.getElementById("fever-screen").style.display = "flex";
+    const canvas = document.getElementById("star-canvas");
+    const ctx = canvas.getContext("2d");
+    let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight, stars = [];
+    for(let i=0; i<200; i++) stars.push({x:Math.random()*w-w/2, y:Math.random()*h-h/2, z:Math.random()*w});
+    const anim = () => {
+        ctx.fillStyle = "black"; ctx.fillRect(0,0,w,h);
+        ctx.save(); ctx.translate(w/2, h/2);
+        stars.forEach(s => {
+            s.z -= 12; if(s.z<=0) s.z=w;
+            let sx = (s.x/s.z)*w, sy=(s.y/s.z)*h, sz=(1-s.z/w)*4;
+            ctx.fillStyle="white"; ctx.beginPath(); ctx.arc(sx,sy,sz,0,Math.PI*2); ctx.fill();
+        });
+        ctx.restore(); requestAnimationFrame(anim);
+    };
+    anim();
+}
+</script>
+</body>
+</html>
